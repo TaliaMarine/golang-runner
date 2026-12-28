@@ -26,7 +26,7 @@ ARG RUNNER_IMAGE_TAG=2.339.1
 # cuts its first release, and bump it again on every subsequent golang-cache
 # release this image should pick up (not auto-tracked; see README).
 # ---------------------------------------------------------------------------
-ARG GOLANG_CACHE_IMAGE_TAG=v0.1.0
+ARG GOLANG_CACHE_IMAGE_TAG=v0.1.1
 FROM ghcr.io/taliamarine/golang-cache:${GOLANG_CACHE_IMAGE_TAG} AS golang-cache
 
 FROM ghcr.io/actions/actions-runner:${RUNNER_IMAGE_TAG}
@@ -102,8 +102,13 @@ ENV PATH="/usr/local/go/bin:${PATH}" \
 # noble packages and upstream actions-runner patches; a pinned apt version
 # string would rot (removed from the mirror) faster than it would protect
 # anything, for two small, low-churn common packages.
+# `apt-get upgrade` (not just `install` of the two packages above) because the base image's
+# already-present packages (libc-bin, login, etc.) can be behind Ubuntu's own security repo even
+# though we didn't choose to install them — caught by a real Trivy scan finding fixable HIGH CVEs
+# in both that a plain `install` of our two packages doesn't touch.
 # hadolint ignore=DL3008
 RUN apt-get update \
+    && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends make qemu-user-static \
     && rm -rf /var/lib/apt/lists/*
 

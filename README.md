@@ -75,43 +75,33 @@ doesn't pay a toolchain-download tax on every cold cache.
 
 ### `golang-cache` — bootstrap-order dependency
 
-**This repo's own image build will not succeed until `golang-cache` has
-published a container image at `ghcr.io/taliamarine/golang-cache:<tag>`.**
-The Dockerfile's first stage is:
+This image's first stage copies the `golang-cache` binary straight out of
+its own published container image:
 
 ```dockerfile
-ARG GOLANG_CACHE_IMAGE_TAG=v0.1.0
+ARG GOLANG_CACHE_IMAGE_TAG=v0.1.1
 FROM ghcr.io/taliamarine/golang-cache:${GOLANG_CACHE_IMAGE_TAG} AS golang-cache
 ...
-COPY --from=golang-cache /golang-cache /usr/local/bin/golang-cache
+COPY --from=golang-cache /usr/bin/golang-cache /usr/local/bin/golang-cache
 ```
 
-`v0.1.0` is a placeholder that will not resolve (no such tag exists yet) —
-**this is expected**, not a bug in this repo. Once `golang-cache` publishes
-its first release image, bump `GOLANG_CACHE_IMAGE_TAG` in the Dockerfile to
-that real tag. It is pinned on purpose (not `:latest`), so **every future
-`golang-cache` release that should land in the runner fleet requires a
-manual bump of this `ARG` in a new commit here** — there is currently no
-automation tying the two repos' release cadences together. (A natural future
-improvement, if this pairing gets enough use: a `repository_dispatch` or
-scheduled check that opens a PR here bumping the tag whenever `golang-cache`
-cuts a release — not built yet.)
+It is pinned on purpose (not `:latest`), so **every `golang-cache` release
+that should land in the runner fleet requires a manual bump of this `ARG` in
+a new commit here** — there is currently no automation tying the two repos'
+release cadences together. (A natural future improvement, if this pairing
+gets enough use: a `repository_dispatch` or scheduled check that opens a PR
+here bumping the tag whenever `golang-cache` cuts a release — not built yet.)
 
-### `GOCACHEPROG` invocation — needs confirmation
+### `GOCACHEPROG` invocation
 
 ```dockerfile
 ENV GOCACHEPROG="/usr/local/bin/golang-cache direct"
 ```
 
 `GOCACHEPROG` accepts a program plus space-separated arguments (the `go`
-command parses it as a shell-like word list), so this syntax is valid
-regardless of what the binary actually expects. The `direct` argument is a
-**guess** — at the time this Dockerfile was written, `golang-cache`'s own
-CLI wasn't finalized (no `cmd/` entrypoint or documented flags existed yet
-in that repo). **Confirm the real invocation against `golang-cache --help`
-once that repo has a release, and update this `ENV` line if it differs**
-(e.g. if there's no mode-selecting subcommand at all, this should just be
-`ENV GOCACHEPROG=/usr/local/bin/golang-cache`).
+command parses it as a shell-like word list). `direct` is a real subcommand
+per golang-cache's published CLI/README: a stdio `GOCACHEPROG` child that
+talks to S3 directly using this container's `GCACHE_S3_*` env vars.
 
 ### QEMU — binaries vs. registration
 
