@@ -14,6 +14,11 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  # Passed down to the `publish` job's call into build.yml, which needs
+  # these to push the image and sign/attest it.
+  packages: write
+  id-token: write
+  attestations: write
 
 jobs:
   release-please:
