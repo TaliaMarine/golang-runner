@@ -26,7 +26,7 @@ ARG RUNNER_IMAGE_TAG=2.339.1
 # cuts its first release, and bump it again on every subsequent golang-cache
 # release this image should pick up (not auto-tracked; see README).
 # ---------------------------------------------------------------------------
-ARG GOLANG_CACHE_IMAGE_TAG=v0.1.1
+ARG GOLANG_CACHE_IMAGE_TAG=v0.1.2
 FROM ghcr.io/taliamarine/golang-cache:${GOLANG_CACHE_IMAGE_TAG} AS golang-cache
 
 FROM ghcr.io/actions/actions-runner:${RUNNER_IMAGE_TAG}

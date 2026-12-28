@@ -79,7 +79,7 @@ This image's first stage copies the `golang-cache` binary straight out of
 its own published container image:
 
 ```dockerfile
-ARG GOLANG_CACHE_IMAGE_TAG=v0.1.1
+ARG GOLANG_CACHE_IMAGE_TAG=v0.1.2
 FROM ghcr.io/taliamarine/golang-cache:${GOLANG_CACHE_IMAGE_TAG} AS golang-cache
 ...
 COPY --from=golang-cache /usr/bin/golang-cache /usr/local/bin/golang-cache
