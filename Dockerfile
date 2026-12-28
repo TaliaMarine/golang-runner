@@ -144,7 +144,8 @@ RUN chmod 0755 /usr/local/bin/golang-cache
 # cache-admin command). GOCACHEPROG accepts a program plus space-separated
 # arguments (go itself parses it as a shell-like word list), so this is valid
 # syntax regardless — only the argument needs to be checked against the real
-# binary's `--help` output. See README's "Open TODOs" section.
+# binary's `--help` output. See README's "Deliberate scope choices / TODOs"
+# section.
 ENV GOCACHEPROG="/usr/local/bin/golang-cache direct"
 
 # Named, not numeric: this must stay exactly the upstream base image's own
