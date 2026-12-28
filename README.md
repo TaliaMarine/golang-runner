@@ -155,13 +155,15 @@ gets to run a container. Once that dependency is resolved, the
   this is a long-lived base image, not a one-off build. A local single-arch
   build is Trivy-scanned (failing on fixable HIGH/CRITICAL findings) before
   anything is pushed, and the pushed manifest is keyless-signed with cosign.
+- `release-please.yml` cuts a semver release (`vX.Y.Z`, from Conventional
+  Commits on `main`) and, when one is created, calls back into `build.yml`
+  to additionally tag the image with that exact version. **Pin consumers
+  (e.g. cluster state) to this tag, not `latest` or the short-SHA tag** —
+  it's the only one that's both immutable and has real version ordering, so
+  a dependency-update bot can tell you when a newer one exists.
 - `pinact-check.yml` verifies every third-party Action in `.github/workflows/`
   is pinned to a full commit SHA (with a trailing `# vX.Y.Z` comment), on
   every PR and push to `main`.
-
-Until `golang-cache` publishes its image, `build.yml` is expected to fail at
-the image build step on every run (including the weekly schedule) — that's
-the same bootstrap-order dependency as above, not a CI bug.
 
 ## Deliberate scope choices / TODOs
 

@@ -1,16 +1,24 @@
 name: Build and publish image
 
-# Unlike this org's application repos (which publish on a release-please tag),
-# golang-runner is a long-lived CI base image: it tracks main directly, and
-# is also rebuilt weekly with no code changes so that upstream
+# golang-runner is a long-lived CI base image, so unlike this org's
+# application repos it also tracks main directly on every push (not just
+# on a release) and rebuilds weekly with no code changes so that upstream
 # ghcr.io/actions/actions-runner security patches land automatically over
-# time. See README.md for why.
+# time -- see README.md for why. release-please.yml additionally cuts a
+# semver release on top of this, and calls back in here (via
+# workflow_call) to publish that version as its own image tag.
 on:
   push:
     branches: [main]
   schedule:
     - cron: "17 4 * * 1" # every Monday at 04:17 UTC
   workflow_dispatch: {}
+  workflow_call:
+    inputs:
+      version:
+        description: "release-please tag (e.g. v1.2.3) to also tag the image with"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -30,15 +38,24 @@ jobs:
 
       - name: Compute tags
         id: tags
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/golang-runner"
           sha_tag="${image}:$(git rev-parse --short HEAD)"
           latest_tag="${image}:latest"
+          tags="${sha_tag}"$'\n'"${latest_tag}"
+          if [ -n "${INPUT_VERSION}" ]; then
+            tags="${tags}"$'\n'"${image}:${INPUT_VERSION}"
+          fi
           {
             echo "image=${image}"
             echo "sha_tag=${sha_tag}"
             echo "latest_tag=${latest_tag}"
+            echo "tags<<EOF_TAGS"
+            echo "${tags}"
+            echo "EOF_TAGS"
           } >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
@@ -104,9 +121,7 @@ jobs:
           sbom: true
           cache-from: type=gha,scope=golang-runner
           cache-to: type=gha,mode=max,scope=golang-runner
-          tags: |
-            ${{ steps.tags.outputs.sha_tag }}
-            ${{ steps.tags.outputs.latest_tag }}
+          tags: ${{ steps.tags.outputs.tags }}
 
       - name: Sign image (keyless)
         env:

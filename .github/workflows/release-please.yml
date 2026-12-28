@@ -1,0 +1,61 @@
+name: Release Please
+
+# Cuts a semver release (vX.Y.Z, from Conventional Commits on main) via
+# release-please, then publishes an image tagged with that exact version
+# on top of the always-on `latest`/short-SHA tags build.yml already
+# pushes on every merge. This is what cluster state should pin to instead
+# of `latest`, so a version-bump bot has something with real ordering to
+# compare against.
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release-please:
+    # The GitHub App credentials below live in this self-hosted runner
+    # pod's own environment (action-runners-taliamarine-extra-env), not in
+    # GitHub Actions secrets -- see the `env` context note on the step.
+    runs-on: action-runners-taliamarine
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      # The app credentials live in the runner's environment, which the
+      # `env` context can't see; hand them to later steps via GITHUB_ENV.
+      - name: Load app credentials
+        run: |
+          {
+            echo "APP_ID=$RELEASE_PLEASE_APP_ID"
+            echo "APP_PRIVATE_KEY<<EOF_PRIVATE_KEY"
+            echo "$RELEASE_PLEASE_PRIVATE_KEY"
+            echo "EOF_PRIVATE_KEY"
+          } >> "$GITHUB_ENV"
+
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app-token
+        with:
+          app-id: ${{ env.APP_ID }}
+          private-key: ${{ env.APP_PRIVATE_KEY }}
+
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+        id: release
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          release-type: simple
+
+  # Merging a release PR creates the release; build and publish the
+  # version-tagged image from here (a reusable-workflow call works
+  # whatever token created the release, unlike a release/tag-triggered
+  # workflow).
+  publish:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    uses: ./.github/workflows/build.yml
+    with:
+      version: ${{ needs.release-please.outputs.tag_name }}
+    secrets: inherit
