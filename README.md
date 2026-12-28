@@ -181,8 +181,8 @@ the same bootstrap-order dependency as above, not a CI bug.
 - **Go version flexible, not pinned**: see `GOTOOLCHAIN=auto` above.
 - **`golang-cache` image tag**: manual bump required on every release; no
   cross-repo automation yet (see above).
-- **`GOCACHEPROG` invocation**: needs confirming against the real
-  `golang-cache` CLI once published (see above).
+- **`GOCACHEPROG` invocation**: confirmed against golang-cache's published
+  README/CLI — `direct` is a real subcommand, no change needed.
 - **QEMU binfmt registration**: not automated by this image; needs either a
   per-job privileged step or a future node-level setup (see above).
 - **Trivy gate**: `ignore-unfixed: true` so this doesn't block forever on

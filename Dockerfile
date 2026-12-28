@@ -138,14 +138,9 @@ RUN set -eux; \
 COPY --from=golang-cache /golang-cache /usr/local/bin/golang-cache
 RUN chmod 0755 /usr/local/bin/golang-cache
 
-# NEEDS CONFIRMATION once golang-cache's real CLI is published: this assumes
-# a subcommand called "direct" (e.g. a mode selector distinguishing a
-# GOCACHEPROG-protocol mode from some other CLI mode such as a one-shot
-# cache-admin command). GOCACHEPROG accepts a program plus space-separated
-# arguments (go itself parses it as a shell-like word list), so this is valid
-# syntax regardless — only the argument needs to be checked against the real
-# binary's `--help` output. See README's "Deliberate scope choices / TODOs"
-# section.
+# Confirmed against golang-cache's published README/CLI (github.com/TaliaMarine/golang-cache):
+# "direct" is a real subcommand, a GOCACHEPROG stdio child that talks to S3 directly using this
+# container's GCACHE_S3_* env vars.
 ENV GOCACHEPROG="/usr/local/bin/golang-cache direct"
 
 # Named, not numeric: this must stay exactly the upstream base image's own
