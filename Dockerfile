@@ -135,7 +135,9 @@ RUN set -eux; \
     rm -f /tmp/kustomize.tar.gz /tmp/kustomize
 
 # --- golang-cache GOCACHEPROG client ------------------------------------------
-COPY --from=golang-cache /golang-cache /usr/local/bin/golang-cache
+# Path confirmed against golang-cache's actual published Dockerfile (COPY --from=build
+# /out/golang-cache /usr/bin/golang-cache) - not /golang-cache as first assumed before it published.
+COPY --from=golang-cache /usr/bin/golang-cache /usr/local/bin/golang-cache
 RUN chmod 0755 /usr/local/bin/golang-cache
 
 # Confirmed against golang-cache's published README/CLI (github.com/TaliaMarine/golang-cache):
