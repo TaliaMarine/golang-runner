@@ -20,6 +20,7 @@ docker run --rm "${IMAGE_TAG}" bash -euxc '
   kustomize version
   git --version
   make --version
+  dpkg -s qemu-user-static >/dev/null && echo "qemu-user-static: installed"
   echo "GOCACHEPROG=$GOCACHEPROG"
   which golang-cache
 '
