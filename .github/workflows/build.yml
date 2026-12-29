@@ -122,6 +122,7 @@ jobs:
           cache-from: type=gha,scope=golang-runner
           cache-to: type=gha,mode=max,scope=golang-runner
           tags: ${{ steps.tags.outputs.tags }}
+          annotations: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
 
       - name: Sign image (keyless)
         env:
