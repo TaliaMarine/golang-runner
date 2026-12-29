@@ -14,53 +14,42 @@ on:
 permissions:
   contents: write
   pull-requests: write
-  # Passed down to the `publish` job's call into build.yml, which needs
-  # these to push the image and sign/attest it.
-  packages: write
-  id-token: write
-  attestations: write
+  actions: write # needed to dispatch build.yml below
+
+concurrency:
+  group: release-please-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   release-please:
-    # The GitHub App credentials below live in this self-hosted runner
-    # pod's own environment (action-runners-taliamarine-extra-env), not in
-    # GitHub Actions secrets -- see the `env` context note on the step.
-    runs-on: action-runners-taliamarine
+    runs-on: ubuntu-latest
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
-      # The app credentials live in the runner's environment, which the
-      # `env` context can't see; hand them to later steps via GITHUB_ENV.
-      - name: Load app credentials
-        run: |
-          {
-            echo "APP_ID=$RELEASE_PLEASE_APP_ID"
-            echo "APP_PRIVATE_KEY<<EOF_PRIVATE_KEY"
-            echo "$RELEASE_PLEASE_PRIVATE_KEY"
-            echo "EOF_PRIVATE_KEY"
-          } >> "$GITHUB_ENV"
-
-      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
-        id: app-token
+      - id: release
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         with:
-          app-id: ${{ env.APP_ID }}
-          private-key: ${{ env.APP_PRIVATE_KEY }}
-
-      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
-        id: release
-        with:
-          token: ${{ steps.app-token.outputs.token }}
           release-type: simple
 
-  # Merging a release PR creates the release; build and publish the
-  # version-tagged image from here (a reusable-workflow call works
-  # whatever token created the release, unlike a release/tag-triggered
-  # workflow).
-  publish:
+  # Merging a release PR creates the release; dispatch build.yml explicitly
+  # to publish the version-tagged image from here.
+  trigger-publish:
     needs: release-please
-    if: needs.release-please.outputs.release_created == 'true'
-    uses: ./.github/workflows/build.yml
-    with:
-      version: ${{ needs.release-please.outputs.tag_name }}
-    secrets: inherit
+    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch image publish for ${{ needs.release-please.outputs.tag_name }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ needs.release-please.outputs.tag_name }}
+        run: |
+          # release-please used the default GITHUB_TOKEN to create the tag/release
+          # above, which (by GitHub's design, to prevent recursive runs) does NOT
+          # re-trigger build.yml's push trigger with this version as an input.
+          # Dispatch it explicitly instead -- this call is a distinct API action,
+          # not a ref push, so it isn't subject to that same restriction.
+          gh workflow run build.yml \
+            --repo "${{ github.repository }}" \
+            --ref main \
+            --field "version=$TAG_NAME"

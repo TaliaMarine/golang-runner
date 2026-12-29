@@ -12,8 +12,7 @@ on:
     branches: [main]
   schedule:
     - cron: "17 4 * * 1" # every Monday at 04:17 UTC
-  workflow_dispatch: {}
-  workflow_call:
+  workflow_dispatch:
     inputs:
       version:
         description: "release-please tag (e.g. v1.2.3) to also tag the image with"
