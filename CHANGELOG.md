@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.1](https://github.com/TaliaMarine/golang-runner/compare/v1.0.0...v1.0.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **deps:** bump sigstore/cosign-installer ([#1](https://github.com/TaliaMarine/golang-runner/issues/1)) ([b8b8518](https://github.com/TaliaMarine/golang-runner/commit/b8b85189a9f09f656c916502231c21c04a3197f2))
+* force release ([0e9a403](https://github.com/TaliaMarine/golang-runner/commit/0e9a4031440d518e249da13c8ad6a19bc1010cb5))
+
 ## 1.0.0 (2026-12-29)
 
 
